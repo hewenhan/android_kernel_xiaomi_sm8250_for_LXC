@@ -40,12 +40,17 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Add swap space for Clang LTO link
+      - name: Check memory & add extra swap if available
         run: |
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          df -h
+          free -h
+          swapon --show || true
+          if [ -d /mnt ] && [ "$(df --output=avail -BG /mnt | tail -1 | tr -dc '0-9')" -ge 12 ]; then
+            sudo fallocate -l 8G /mnt/extra_swap || sudo dd if=/dev/zero of=/mnt/extra_swap bs=1M count=8192 status=none
+            sudo chmod 600 /mnt/extra_swap
+            sudo mkswap /mnt/extra_swap
+            sudo swapon /mnt/extra_swap || true
+          fi
           free -h
 
       - name: Install build dependencies
